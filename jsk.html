@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>गीता समाधान — मंत्र सहायक</title>
+  <style>
+    body{
+      margin:0;
+      font-family:"Noto Sans Devanagari",sans-serif;
+      background:linear-gradient(135deg,#0f172a,#1e293b);
+      color:#f1f5f9;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:20px;
+    }
+    h1{color:#38bdf8;margin-bottom:20px;text-align:center;}
+    textarea{
+      width:90%;max-width:500px;height:100px;
+      padding:12px;border-radius:12px;border:none;
+      font-size:1rem;outline:none;margin-bottom:15px;
+    }
+    button{
+      padding:10px 18px;margin:5px;
+      border:none;border-radius:8px;
+      background:#38bdf8;color:#0f172a;
+      font-weight:bold;cursor:pointer;
+      transition:0.3s;
+    }
+    button:hover{background:#0ea5e9;color:white;}
+    #result{
+      margin-top:20px;max-width:500px;
+      background:#1e293b;border-radius:12px;
+      padding:15px;box-shadow:0 0 15px rgba(56,189,248,0.3);
+      display:none;
+    }
+    .mantra{font-size:1.3rem;color:#facc15;margin-bottom:10px;}
+    .explain{font-size:1rem;margin-bottom:8px;}
+    .meta{font-size:0.9rem;color:#94a3b8;}
+  </style>
+</head>
+<body>
+  <h1>🕉 गीता समाधान — मंत्र सहायक</h1>
+  <textarea id="situation" placeholder="अपनी स्थिति लिखें... जैसे 'मुझे गुस्सा आ रहा है'"></textarea><br>
+  <button id="generate">समाधान पाओ</button>
+  <button id="clear">साफ़ करो</button>
+
+  <div id="result">
+    <div class="mantra" id="mantraText"></div>
+    <div class="explain" id="explainText"></div>
+    <div class="meta">🪔 <span id="catName"></span> | 🌸 <span id="priority"></span></div>
+    <button id="listen">🔊 सुनो</button>
+    <button id="copyBtn">📋 कॉपी</button>
+  </div>
+
+<script>
+  // ==== 50 Situations Dataset ====
+  const library=[
+    {id:'anger',tags:['गुस्सा','क्रोध','anger'],mantra:'क्रोधाद्भवति सम्मोहः',explanation:'क्रोध से भ्रम पैदा होता है, धैर्य रखो।',priority:'धैर्य'},
+    {id:'fear',tags:['डर','भय','fear'],mantra:'न त्वं शोचितुमर्हसि',explanation:'तुम्हें भयभीत नहीं होना चाहिए।',priority:'साहस'},
+    {id:'failure',tags:['असफल','फेल','हार'],mantra:'कर्मण्येवाधिकारस्ते',explanation:'कर्म पर ध्यान दो, फल की चिंता मत करो।',priority:'प्रयास'},
+    {id:'laziness',tags:['आलस','सुस्ती','lazy'],mantra:'उत्तिष्ठत जाग्रत',explanation:'उठो, जागो और लक्ष्य की ओर बढ़ो।',priority:'प्रेरणा'},
+    {id:'ego',tags:['अहंकार','गर्व','ego'],mantra:'नैवं अहंकारं कुरु',explanation:'अहंकार विनाश का कारण है।',priority:'विनम्रता'},
+    {id:'overwork',tags:['थकान','काम','overwork'],mantra:'युक्ताहारविहारस्य',explanation:'आराम और काम का संतुलन जरूरी है।',priority:'संतुलन'},
+    {id:'goal',tags:['लक्ष्य','goal'],mantra:'योगस्थः कुरु कर्माणि',explanation:'लक्ष्य पर अडिग रहो।',priority:'फोकस'},
+    {id:'peace',tags:['शांति','peace'],mantra:'शान्तिम् आप्नोति नैष्ठिकीम्',explanation:'सच्ची शांति भीतर से आती है।',priority:'शांति'},
+    {id:'truth',tags:['सत्य','ईमानदारी'],mantra:'सत्यमेव जयते',explanation:'सत्य ही विजयी होता है।',priority:'सत्य'},
+    {id:'service',tags:['सेवा','help'],mantra:'परमं धर्मं सेवा',explanation:'निस्वार्थ सेवा सर्वोत्तम धर्म है।',priority:'सेवा'},
+    {id:'stress',tags:['तनाव','stress'],mantra:'समत्वं योग उच्यते',explanation:'सफलता-असफलता में समान रहो।',priority:'संतुलन'},
+    {id:'attachment',tags:['मोह','लगाव','attachment'],mantra:'मामेकं शरणं व्रज',explanation:'ईश्वर में आश्रय लो।',priority:'भक्ति'},
+    {id:'greed',tags:['लालच','greed'],mantra:'त्यागेनैके अमृतत्वमानशुः',explanation:'त्याग से ही अमरत्व है।',priority:'त्याग'},
+    {id:'jealousy',tags:['ईर्ष्या','जलन'],mantra:'विद्या विनयसम्पन्ने',explanation:'सबमें एकता देखो।',priority:'समानता'},
+    {id:'confusion',tags:['भ्रम','confusion'],mantra:'तस्मात् शास्त्रं प्रमाणं ते',explanation:'ज्ञान का सहारा लो।',priority:'ज्ञान'},
+    {id:'loneliness',tags:['अकेलापन','lonely'],mantra:'योगी युज्यते नित्यं',explanation:'योग से ईश्वर संगति होती है।',priority:'साथ'},
+    {id:'hatred',tags:['घृणा','hate'],mantra:'अद्वेष्टा सर्वभूतानाम्',explanation:'सबसे द्वेष मत रखो।',priority:'प्यार'},
+    {id:'doubt',tags:['संदेह','doubt'],mantra:'संशयात्मा विनश्यति',explanation:'संदेह से नाश होता है।',priority:'विश्वास'},
+    {id:'death',tags:['मृत्यु','death'],mantra:'न जायते म्रियते वा',explanation:'आत्मा न जन्म लेती है न मरती है।',priority:'आध्यात्मिकता'},
+    {id:'change',tags:['परिवर्तन','change'],mantra:'असतो मा सद्गमय',explanation:'सत्य की ओर बढ़ो।',priority:'सत्य'},
+    {id:'betrayal',tags:['धोखा','betrayal'],mantra:'नैवं कर्तव्यं',explanation:'धोखा देने वाले का अंत बुरा होता है।',priority:'सावधानी'},
+    {id:'love',tags:['प्रेम','love'],mantra:'भक्त्या मामभिजानाति',explanation:'भक्ति और प्रेम से ईश्वर मिलते हैं।',priority:'भक्ति'},
+    {id:'poverty',tags:['गरीबी','poverty'],mantra:'अनन्याश्चिन्तयन्तो माम्',explanation:'ईश्वर पर विश्वास करो, जीवन संवारोगे।',priority:'आस्था'},
+    {id:'pride',tags:['घमंड','pride'],mantra:'विनयेन महता शोभते',explanation:'विनम्रता से ही महिमा है।',priority:'विनम्रता'},
+    {id:'ignorance',tags:['अज्ञान','ignorance'],mantra:'ज्ञानाग्निः सर्वकर्माणि भस्मसात्',explanation:'ज्ञान से अज्ञान जल जाता है।',priority:'ज्ञान'},
+    {id:'violence',tags:['हिंसा','violence'],mantra:'अहिंसा परमो धर्मः',explanation:'अहिंसा सबसे बड़ा धर्म है।',priority:'अहिंसा'},
+    {id:'greif',tags:['शोक','grief'],mantra:'न त्वं शोचितुमर्हसि',explanation:'शोक मत करो, आत्मा अमर है।',priority:'सांत्वना'},
+    {id:'overjoy',tags:['अत्यंत खुशी','overjoy'],mantra:'सुखदुःखे समे कृत्वा',explanation:'खुशी और दुख में समान रहो।',priority:'संतुलन'},
+    {id:'angerControl',tags:['रोष','anger control'],mantra:'शमः दमः तपः शौचम्',explanation:'संयम ही शक्ति है।',priority:'संयम'},
+    {id:'friendship',tags:['मित्रता','friendship'],mantra:'सुहृदं सर्वभूतानां',explanation:'सबके मित्र बनो।',priority:'मित्रता'},
+    {id:'selfishness',tags:['स्वार्थ','selfish'],mantra:'निष्काम कर्म योग',explanation:'फल की इच्छा बिना कर्म करो।',priority:'निस्वार्थता'},
+    {id:'study',tags:['पढ़ाई','study'],mantra:'श्रद्धावान् लभते ज्ञानम्',explanation:'श्रद्धा से ज्ञान मिलता है।',priority:'श्रद्धा'},
+    {id:'competition',tags:['प्रतियोगिता','competition'],mantra:'मात्सर्यं त्यज',explanation:'प्रतिस्पर्धा ईर्ष्या में न बदलो।',priority:'संयम'},
+    {id:'angerWork',tags:['काम क्रोध','lust anger'],mantra:'काम एष क्रोध एष',explanation:'काम और क्रोध सबसे बड़े शत्रु हैं।',priority:'संयम'},
+    {id:'devotion',tags:['भक्ति','devotion'],mantra:'भक्त्या मामभिजानाति',explanation:'भक्ति से ईश्वर मिलते हैं।',priority:'भक्ति'},
+    {id:'nature',tags:['प्रकृति','nature'],mantra:'प्रकृतिं यान्ति भूताानि',explanation:'प्रकृति का नियम है।',priority:'संतुलन'},
+    {id:'help',tags:['मदद','सहायता'],mantra:'सेवा परमो धर्मः',explanation:'सेवा सर्वोत्तम धर्म है।',priority:'सेवा'},
+    {id:'patience',tags:['धैर्य','patience'],mantra:'धृतिर्यस्य मनः',explanation:'धैर्यवान ही विजयी होता है।',priority:'धैर्य'},
+    {id:'violenceMind',tags:['क्रूरता','cruelty'],mantra:'अद्वेष्टा सर्वभूतानाम्',explanation:'क्रूरता से बचो।',priority:'दयालुता'},
+    {id:'stressExam',tags:['परीक्षा','exam'],mantra:'कर्म करो, फल मत सोचो',explanation:'पढ़ाई पर ध्यान दो, परिणाम अपने आप आएगा।',priority:'फोकस'},
+    {id:'health',tags:['स्वास्थ्य','health'],mantra:'युक्ताहारविहारस्य',explanation:'खाने-पाने और नींद का संतुलन रखो।',priority:'स्वास्थ्य'},
+    {id:'angerBoss',tags:['बॉस','office','गुस्सा बॉस'],mantra:'शमः दमः',explanation:'संयम ही सफलता है।',priority:'संयम'},
+    {id:'faith',tags:['आस्था','faith'],mantra:'मां शुचः',explanation:'आस्था रखो, चिंता मत करो।',priority:'आस्था'},
+    {id:'forgiveness',tags:['क्षमा','forgiveness'],mantra:'क्षमया जयते',explanation:'क्षमा करने वाला महान होता है।',priority:'क्षमा'},
+    {id:'patriotism',tags:['देश','patriotism'],mantra:'युद्धाय कृतनिश्चयः',explanation:'धर्म और देश रक्षा सर्वोच्च है।',priority:'कर्तव्य'},
+    {id:'courage',tags:['साहस','bravery'],mantra:'उत्तिष्ठ भारत',explanation:'साहस रखो, विजय तुम्हारी होगी।',priority:'साहस'},
+    {id:'responsibility',tags:['जिम्मेदारी','responsibility'],mantra:'स्वधर्मे निधनं श्रेयः',explanation:'अपना कर्तव्य सर्वोपरि है।',priority:'कर्तव्य'},
+    {id:'family',tags:['परिवार','family'],mantra:'मातृ देवो भव',explanation:'माता-पिता की सेवा ही धर्म है।',priority:'सेवा'},
+    {id:'wealth',tags:['धन','wealth'],mantra:'धनं न नश्यति धर्मेण',explanation:'धर्म से अर्जित धन ही टिकता है।',priority:'धर्म'}
+  ];
+
+  function getMantra(text){
+    const t=text.toLowerCase();
+    for(let l of library){
+      for(let tag of l.tags){
+        if(t.includes(tag.toLowerCase())){
+          return l;
+        }
+      }
+    }
+    return {id:'general',tags:[],mantra:'मां शुचः',explanation:'चिंता मत करो, सब ठीक होगा।',priority:'साहस'};
+  }
+
+  const situation=document.getElementById('situation');
+  const result=document.getElementById('result');
+  const mantraText=document.getElementById('mantraText');
+  const explainText=document.getElementById('explainText');
+  const catName=document.getElementById('catName');
+  const priority=document.getElementById('priority');
+
+  function speak(text){
+    const ut=new SpeechSynthesisUtterance(text);
+    ut.lang='hi-IN';
+    ut.rate=0.95;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(ut);
+  }
+
+  document.getElementById('generate').onclick=()=>{
+    const text=situation.value.trim();
+    const item=getMantra(text);
+    mantraText.innerText=item.mantra;
+    explainText.innerText=item.explanation;
+    catName.innerText=item.id;
+    priority.innerText=item.priority;
+    result.style.display='block';
+    speak(item.mantra+"। "+item.explanation);
+  };
+
+  document.getElementById('clear').onclick=()=>{
+    situation.value='';
+    result.style.display='none';
+    speechSynthesis.cancel();
+  };
+
+  document.getElementById('copyBtn').onclick=()=>{
+    navigator.clipboard.writeText(mantraText.innerText);
+    alert('मंत्र कॉपी किया गया!');
+  };
+
+  document.getElementById('listen').onclick=()=>{
+    const text=mantraText.innerText+"। "+explainText.innerText;
+    speak(text);
+  };
+</script>
+</body>
+</html>
